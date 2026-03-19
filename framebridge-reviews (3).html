@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Framebridge — Reviews Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #1a1714;
+  --ink2: #4a4642;
+  --ink3: #8a8480;
+  --paper: #faf8f5;
+  --paper2: #f2efe9;
+  --paper3: #e8e4dc;
+  --accent: #c4531a;
+  --accent2: #e8773a;
+  --gold: #b8860b;
+  --gold-bg: #fdf6e3;
+  --silver-bg: #f4f4f2;
+  --green: #2d6a4f;
+  --green-bg: #eaf4ee;
+  --red: #8b1a1a;
+  --red-bg: #fdf0f0;
+  --border: rgba(26,23,20,0.12);
+  --border2: rgba(26,23,20,0.06);
+  --shadow: 0 1px 3px rgba(26,23,20,0.08), 0 4px 16px rgba(26,23,20,0.04);
+  --r: 6px;
+  --font-serif: 'DM Serif Display', Georgia, serif;
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+
+body { background: var(--paper); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+
+/* HEADER */
+header { background: var(--ink); color: var(--paper); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 100; }
+.logo { font-family: var(--font-serif); font-size: 18px; letter-spacing: -0.02em; color: var(--paper); }
+.logo span { color: var(--accent2); font-style: italic; }
+.header-meta { font-family: var(--font-mono); font-size: 11px; color: rgba(250,248,245,0.45); display: flex; align-items: center; gap: 20px; }
+.data-status { display: flex; align-items: center; gap: 6px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; }
+.dot.empty { background: var(--ink3); }
+
+/* UPLOAD ZONE */
+.upload-zone { border: 2px dashed var(--border); border-radius: 10px; padding: 40px; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--paper2); margin: 24px 32px; }
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: #fef6f2; }
+.upload-zone.has-data { border-style: solid; border-color: var(--border); padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+.upload-icon { font-size: 28px; margin-bottom: 10px; }
+.upload-title { font-family: var(--font-serif); font-size: 17px; margin-bottom: 4px; }
+.upload-sub { font-size: 12px; color: var(--ink3); }
+.upload-loaded { display: flex; align-items: center; gap: 12px; }
+.upload-loaded .badge { background: var(--green-bg); color: var(--green); font-family: var(--font-mono); font-size: 11px; padding: 3px 8px; border-radius: 20px; border: 1px solid rgba(45,106,79,0.2); }
+.btn-reupload { font-family: var(--font-mono); font-size: 11px; color: var(--ink3); background: none; border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.btn-reupload:hover { border-color: var(--accent); color: var(--accent); }
+
+/* FILTERS */
+.filters { padding: 0 32px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--border2); }
+.filter-label { font-family: var(--font-mono); font-size: 11px; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.06em; }
+select, input[type=text] { font-family: var(--font-sans); font-size: 13px; color: var(--ink); background: var(--paper); border: 1px solid var(--border); border-radius: var(--r); padding: 6px 10px; outline: none; cursor: pointer; }
+select:focus, input[type=text]:focus { border-color: var(--accent); }
+.period-btns { display: flex; gap: 4px; }
+.period-btn { font-family: var(--font-mono); font-size: 11px; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--paper); color: var(--ink2); cursor: pointer; transition: all 0.15s; }
+.period-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.period-btn:hover:not(.active) { border-color: var(--ink2); }
+
+/* TABS */
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); padding: 0 32px; margin-top: 4px; }
+.tab { font-family: var(--font-mono); font-size: 12px; padding: 10px 18px; border-bottom: 2px solid transparent; color: var(--ink3); cursor: pointer; transition: all 0.15s; margin-bottom: -1px; }
+.tab.active { color: var(--ink); border-color: var(--accent); }
+.tab:hover:not(.active) { color: var(--ink2); }
+
+/* VIEWS */
+.view { display: none; padding: 24px 32px; }
+.view.active { display: block; }
+
+/* METRIC CARDS */
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+.metric { background: var(--paper); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; }
+.metric-val { font-family: var(--font-serif); font-size: 32px; line-height: 1; color: var(--ink); }
+.metric-label { font-family: var(--font-mono); font-size: 11px; color: var(--ink3); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+.metric-sub { font-size: 11px; color: var(--ink3); margin-top: 3px; }
+
+/* SECTION HEADERS */
+.section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+.section-title { font-family: var(--font-serif); font-size: 20px; }
+.section-sub { font-family: var(--font-mono); font-size: 11px; color: var(--ink3); }
+
+/* ASSOCIATE CARDS */
+.associates-grid { display: flex; flex-direction: column; gap: 8px; }
+.assoc-card { background: var(--paper); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; display: grid; grid-template-columns: 36px 1fr auto; gap: 0 14px; align-items: center; transition: border-color 0.15s; }
+.assoc-card:hover { border-color: var(--border); box-shadow: var(--shadow); }
+.assoc-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 12px; font-weight: 500; flex-shrink: 0; }
+.av-t1 { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(184,134,11,0.25); }
+.av-t2 { background: var(--silver-bg); color: var(--ink2); border: 1px solid var(--border); }
+.av-t3 { background: var(--paper2); color: var(--ink2); border: 1px solid var(--border); }
+.av-t4 { background: var(--green-bg); color: var(--green); border: 1px solid rgba(45,106,79,0.2); }
+.assoc-name { font-weight: 600; font-size: 14px; line-height: 1.3; }
+.assoc-store { font-size: 12px; color: var(--ink3); margin-top: 1px; }
+.assoc-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+.tag { font-family: var(--font-mono); font-size: 10px; padding: 1px 7px; border-radius: 20px; border: 1px solid var(--border); color: var(--ink3); background: var(--paper2); }
+.tag-gold { background: var(--gold-bg); border-color: rgba(184,134,11,0.3); color: var(--gold); }
+.tag-green { background: var(--green-bg); border-color: rgba(45,106,79,0.25); color: var(--green); }
+.tag-red { background: var(--red-bg); border-color: rgba(139,26,26,0.2); color: var(--red); }
+.assoc-stat { text-align: right; min-width: 72px; }
+.assoc-rate { font-family: var(--font-serif); font-size: 22px; line-height: 1; }
+.assoc-frac { font-family: var(--font-mono); font-size: 11px; color: var(--ink3); margin-top: 2px; }
+.assoc-delta { font-family: var(--font-mono); font-size: 10px; margin-top: 3px; }
+.delta-up { color: var(--green); }
+.delta-down { color: var(--red); }
+.bar-track { height: 3px; background: var(--paper3); border-radius: 2px; margin-top: 5px; width: 72px; margin-left: auto; }
+.bar-fill { height: 3px; border-radius: 2px; background: var(--accent); }
+.tier-divider { font-family: var(--font-mono); font-size: 10px; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.1em; padding: 8px 0 4px; border-top: 1px solid var(--border2); margin-top: 6px; }
+.tier-divider:first-child { border-top: none; margin-top: 0; }
+
+/* MARKET TABLE */
+.market-table { width: 100%; border-collapse: collapse; }
+.market-table th { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink3); text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.market-table th:not(:first-child) { text-align: right; }
+.market-table td { padding: 10px 12px; border-bottom: 1px solid var(--border2); font-size: 13px; vertical-align: middle; }
+.market-table td:not(:first-child) { text-align: right; font-family: var(--font-mono); font-size: 12px; }
+.market-table tr:hover td { background: var(--paper2); }
+.market-name { font-weight: 500; }
+.market-stores { color: var(--ink3); font-size: 11px; margin-top: 1px; font-family: var(--font-mono); }
+.stars { color: var(--gold); }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 10px; padding: 2px 7px; border-radius: 20px; }
+.pill-green { background: var(--green-bg); color: var(--green); }
+.pill-amber { background: #fdf6e3; color: #8a6a00; }
+.pill-red { background: var(--red-bg); color: var(--red); }
+
+/* REVIEWS TABLE */
+.reviews-controls { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+.reviews-table-wrap { overflow-x: auto; }
+.reviews-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.reviews-table th { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink3); text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.reviews-table td { padding: 10px 12px; border-bottom: 1px solid var(--border2); vertical-align: top; }
+.reviews-table tr:hover td { background: var(--paper2); }
+.review-text { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); font-size: 12px; }
+.rating-stars { color: var(--gold); font-size: 12px; }
+.pagination { display: flex; align-items: center; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+.page-btn { font-family: var(--font-mono); font-size: 11px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--paper); cursor: pointer; color: var(--ink2); }
+.page-btn:hover { border-color: var(--ink2); }
+.page-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.page-info { font-family: var(--font-mono); font-size: 11px; color: var(--ink3); }
+
+/* EMPTY STATE */
+.empty { text-align: center; padding: 80px 40px; }
+.empty-title { font-family: var(--font-serif); font-size: 24px; margin-bottom: 8px; color: var(--ink2); }
+.empty-sub { color: var(--ink3); font-size: 13px; }
+
+/* ALERTS */
+.alert-list { display: flex; flex-direction: column; gap: 10px; }
+.alert-card { padding: 14px 16px; border-radius: 8px; border-left: 3px solid; }
+.alert-warn { background: #fdf6e3; border-color: var(--gold); }
+.alert-danger { background: var(--red-bg); border-color: var(--red); }
+.alert-good { background: var(--green-bg); border-color: var(--green); }
+.alert-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+.alert-body { font-size: 12px; color: var(--ink2); }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .metrics { grid-template-columns: repeat(2, 1fr); }
+  header { padding: 0 16px; }
+  .filters, .view, .upload-zone { padding-left: 16px; padding-right: 16px; }
+  .tabs { padding: 0 16px; }
+}
+
+/* SEARCH HIGHLIGHT */
+mark { background: rgba(196, 83, 26, 0.15); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+.no-data-overlay { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; gap: 12px; }
+.spinner { width: 24px; height: 24px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* PASSWORD GATE */
+#pwGate { position: fixed; inset: 0; background: var(--paper); z-index: 9999; display: flex; align-items: center; justify-content: center; }
+.pw-card { width: 360px; padding: 40px; background: var(--paper); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 40px rgba(26,23,20,0.10); text-align: center; }
+.pw-logo { font-family: var(--font-serif); font-size: 22px; margin-bottom: 6px; }
+.pw-logo span { color: var(--accent); font-style: italic; }
+.pw-sub { font-family: var(--font-mono); font-size: 11px; color: var(--ink3); margin-bottom: 28px; }
+.pw-field { width: 100%; font-family: var(--font-mono); font-size: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r); background: var(--paper2); color: var(--ink); outline: none; margin-bottom: 10px; text-align: center; letter-spacing: 0.12em; }
+.pw-field:focus { border-color: var(--accent); }
+.pw-btn { width: 100%; font-family: var(--font-sans); font-size: 14px; font-weight: 600; padding: 10px; background: var(--ink); color: var(--paper); border: none; border-radius: var(--r); cursor: pointer; transition: background 0.15s; }
+.pw-btn:hover { background: var(--accent); }
+.pw-error { font-family: var(--font-mono); font-size: 11px; color: var(--red); margin-top: 10px; min-height: 16px; }
+.pw-hint { font-family: var(--font-mono); font-size: 10px; color: var(--ink3); margin-top: 18px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<!-- PASSWORD GATE -->
+<div id="pwGate">
+  <div class="pw-card">
+    <div class="pw-logo">Framebridge <span>Reviews</span></div>
+    <div class="pw-sub">Internal tool &middot; Team access only</div>
+    <input class="pw-field" type="password" id="pwInput" placeholder="Enter password" autocomplete="current-password" />
+    <button class="pw-btn" id="pwBtn">Unlock</button>
+    <div class="pw-error" id="pwError"></div>
+    <div class="pw-hint">Session persists until you close the browser tab.</div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">Framebridge <span>Reviews</span></div>
+  <div class="header-meta">
+    <div class="data-status" id="dataStatus">
+      <div class="dot empty" id="statusDot"></div>
+      <span id="statusText">No data loaded</span>
+    </div>
+  </div>
+</header>
+
+<div id="uploadSection">
+  <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon">&#128196;</div>
+    <div class="upload-title">Drop your reviews export here</div>
+    <div class="upload-sub">CSV from Google Business Profile · refreshes all data instantly</div>
+  </div>
+  <input type="file" id="fileInput" accept=".csv" style="display:none">
+</div>
+
+<div id="mainUI" style="display:none">
+  <div class="filters">
+    <span class="filter-label">Period</span>
+    <div class="period-btns">
+      <button class="period-btn" data-days="30">30d</button>
+      <button class="period-btn" data-days="90">90d</button>
+      <button class="period-btn active" data-days="180">6mo</button>
+      <button class="period-btn" data-days="365">1yr</button>
+      <button class="period-btn" data-days="0">All time</button>
+    </div>
+    <span class="filter-label" style="margin-left:8px">Market</span>
+    <select id="marketFilter"><option value="">All markets</option></select>
+    <span class="filter-label">Location</span>
+    <select id="locationFilter"><option value="">All locations</option></select>
+    <span class="filter-label">Min reviews</span>
+    <select id="minReviews">
+      <option value="5">5+</option>
+      <option value="10" selected>10+</option>
+      <option value="20">20+</option>
+      <option value="50">50+</option>
+    </select>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-view="overview">Overview</div>
+    <div class="tab" data-view="associates">Associate Roster</div>
+    <div class="tab" data-view="markets">Markets</div>
+    <div class="tab" data-view="reviews">Reviews</div>
+    <div class="tab" data-view="alerts">Alerts</div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="view active" id="view-overview">
+    <div class="metrics" id="metricsRow"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <div>
+        <div class="section-head"><div class="section-title">Top associates</div><div class="section-sub">by mention rate</div></div>
+        <div class="associates-grid" id="overviewTopAssociates"></div>
+      </div>
+      <div>
+        <div class="section-head"><div class="section-title">Markets at a glance</div><div class="section-sub">avg rating · recent reviews</div></div>
+        <table class="market-table" id="overviewMarkets">
+          <thead><tr><th>Market</th><th>Rating</th><th>Reviews</th><th>Tier</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASSOCIATES -->
+  <div class="view" id="view-associates">
+    <div class="section-head">
+      <div class="section-title">Associate Roster</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="text" id="assocSearch" placeholder="Search name or store..." style="width:220px">
+        <select id="assocSort">
+          <option value="rate">Sort: mention rate</option>
+          <option value="mentions">Sort: raw mentions</option>
+          <option value="name">Sort: name</option>
+        </select>
+      </div>
+    </div>
+    <div class="associates-grid" id="associatesGrid"></div>
+  </div>
+
+  <!-- MARKETS -->
+  <div class="view" id="view-markets">
+    <div class="section-head"><div class="section-title">Market breakdown</div><div class="section-sub">all locations · filtered period</div></div>
+    <table class="market-table" id="marketsTable">
+      <thead><tr><th>Market / Location</th><th>Reviews</th><th>Avg rating</th><th>5&#9733;</th><th>1&#9733;</th><th>Tier</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- REVIEWS -->
+  <div class="view" id="view-reviews">
+    <div class="reviews-controls">
+      <input type="text" id="reviewSearch" placeholder="Search reviews..." style="width:260px">
+      <select id="reviewRating"><option value="">All ratings</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select>
+      <span class="section-sub" id="reviewCount" style="margin-left:auto"></span>
+    </div>
+    <div class="reviews-table-wrap">
+      <table class="reviews-table">
+        <thead><tr><th>Date</th><th>Location</th><th>Author</th><th>Rating</th><th>Review</th></tr></thead>
+        <tbody id="reviewsBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="view" id="view-alerts">
+    <div class="section-head"><div class="section-title">Alerts &amp; flags</div><div class="section-sub">auto-detected from current data</div></div>
+    <div class="alert-list" id="alertsList"></div>
+  </div>
+</div>
+
+<script>
+const ASSOCIATES = [
+  {name:"Chris / Christopher", term:"chris", eids:["south-austin"], store:"South Lamar, Austin TX", market:"Texas"},
+  {name:"Jamie", term:"jamie", eids:["south-austin"], store:"South Lamar, Austin TX", market:"Texas"},
+  {name:"Jen", term:"jen", eids:["south-austin"], store:"South Lamar, Austin TX", market:"Texas"},
+  {name:"Daiquonne", term:"daiquonne", eids:["central-austin"], store:"North 38th St, Austin TX", market:"Texas"},
+  {name:"Elizabeth", term:"elizabeth", eids:["central-austin"], store:"North 38th St, Austin TX", market:"Texas"},
+  {name:"Andrea", term:"andrea", eids:["central-austin"], store:"North 38th St, Austin TX", market:"Texas"},
+  {name:"Olivia", term:"olivia", eids:["central-austin"], store:"North 38th St, Austin TX", market:"Texas"},
+  {name:"Casper", term:"casper", eids:["southport"], store:"Southport, Chicago IL", market:"Illinois"},
+  {name:"Ogi", term:"ogi", eids:["southport"], store:"Southport, Chicago IL", market:"Illinois"},
+  {name:"Kelly (Southport)", term:"kelly", eids:["southport"], store:"Southport, Chicago IL", market:"Illinois"},
+  {name:"Ruth", term:"ruth", eids:["southport"], store:"Southport, Chicago IL", market:"Illinois"},
+  {name:"Kelly (West Loop)", term:"kelly", eids:["west-loop"], store:"West Loop, Chicago IL", market:"Illinois"},
+  {name:"Jamari", term:"jamari", eids:["west-loop"], store:"West Loop, Chicago IL", market:"Illinois"},
+  {name:"Kelly (UES)", term:"kelly", eids:["76th-3rd"], store:"Upper East Side, NYC", market:"New York City"},
+  {name:"Xavier", term:"xavier", eids:["76th-3rd"], store:"Upper East Side, NYC", market:"New York City"},
+  {name:"Paige", term:"paige", eids:["76th-3rd"], store:"Upper East Side, NYC", market:"New York City"},
+  {name:"Jeremy", term:"jeremy", eids:["82nd-columbus"], store:"Upper West Side, NYC", market:"New York City"},
+  {name:"Tan", term:"tan", eids:["82nd-columbus"], store:"Upper West Side, NYC", market:"New York City"},
+  {name:"Bee", term:"bee", eids:["westside-provisions"], store:"West Midtown, Atlanta GA", market:"Georgia"},
+  {name:"Lade", term:"lade", eids:["westside-provisions"], store:"West Midtown, Atlanta GA", market:"Georgia"},
+  {name:"Amir", term:"amir", eids:["buckhead"], store:"Buckhead, Atlanta GA", market:"Georgia"},
+  {name:"Nicky", term:"nicky", eids:["buckhead"], store:"Buckhead, Atlanta GA", market:"Georgia"},
+  {name:"Alanda", term:"alanda", eids:["buckhead"], store:"Buckhead, Atlanta GA", market:"Georgia"},
+  {name:"Andy", term:"andy", eids:["buckhead"], store:"Buckhead, Atlanta GA", market:"Georgia"},
+  {name:"Justin (Williamsburg)", term:"justin", eids:["williamsburg"], store:"Williamsburg, Brooklyn NY", market:"Brooklyn"},
+  {name:"Quinn", term:"quinn", eids:["williamsburg"], store:"Williamsburg, Brooklyn NY", market:"Brooklyn"},
+  {name:"Jonathan", term:"jonathan", eids:["williamsburg"], store:"Williamsburg, Brooklyn NY", market:"Brooklyn"},
+  {name:"Nichole", term:"nichole", eids:["cobble-hill"], store:"Cobble Hill, Brooklyn NY", market:"Brooklyn"},
+  {name:"Stephon", term:"stephon", eids:["cobble-hill"], store:"Cobble Hill, Brooklyn NY", market:"Brooklyn"},
+  {name:"Elle", term:"elle", eids:["cobble-hill"], store:"Cobble Hill, Brooklyn NY", market:"Brooklyn"},
+  {name:"Grace", term:"grace", eids:["union-market"], store:"Union Market, DC", market:"Washington DC"},
+  {name:"Ora", term:"ora", eids:["union-market"], store:"Union Market, DC", market:"Washington DC"},
+  {name:"Jason", term:"jason", eids:["14th-street"], store:"14th Street NW, DC", market:"Washington DC"},
+  {name:"Stephanie", term:"stephanie", eids:["14th-street"], store:"14th Street NW, DC", market:"Washington DC"},
+  {name:"Becca", term:"becca", eids:["14th-street"], store:"14th Street NW, DC", market:"Washington DC"},
+  {name:"Donnie", term:"donnie", eids:["bethesda"], store:"Bethesda, MD", market:"Maryland"},
+  {name:"Kelley Pham", term:"kelley", eids:["bethesda"], store:"Bethesda, MD", market:"Maryland"},
+  {name:"Hannah", term:"hannah", eids:["santa-monica"], store:"Santa Monica, CA", market:"Los Angeles"},
+  {name:"Dom", term:"dom", eids:["santa-monica"], store:"Santa Monica, CA", market:"Los Angeles"},
+  {name:"Ron", term:"ron", eids:["santa-monica"], store:"Santa Monica, CA", market:"Los Angeles"},
+  {name:"Jess", term:"jess", eids:["larchmont"], store:"Larchmont, Los Angeles CA", market:"Los Angeles"},
+  {name:"Rio", term:"rio", eids:["west-3rd"], store:"West 3rd, Los Angeles CA", market:"Los Angeles"},
+  {name:"Thalis", term:"thal", eids:["west-3rd"], store:"West 3rd, Los Angeles CA", market:"Los Angeles"},
+  {name:"Miguel", term:"miguel", eids:["studio-city"], store:"Studio City, Los Angeles CA", market:"Los Angeles"},
+  {name:"Olive", term:"olive", eids:["berkeley"], store:"Berkeley, CA", market:"Bay Area"},
+  {name:"Madi", term:"madi", eids:["berkeley"], store:"Berkeley, CA", market:"Bay Area"},
+  {name:"Adam", term:"adam", eids:["palo-alto"], store:"Palo Alto, CA", market:"Bay Area"},
+  {name:"Karen", term:"karen", eids:["myers-park"], store:"Myers Park, Charlotte NC", market:"North Carolina"},
+  {name:"Suzanne", term:"suzanne", eids:["myers-park"], store:"Myers Park, Charlotte NC", market:"North Carolina"},
+  {name:"Danielle", term:"danielle", eids:["south-end"], store:"Southend, Charlotte NC", market:"North Carolina"},
+  {name:"Zach", term:"zach", eids:["south-end"], store:"Southend, Charlotte NC", market:"North Carolina"},
+  {name:"Mike", term:"mike", eids:["nashville"], store:"Nashville, TN", market:"Tennessee"},
+  {name:"Sara", term:"sara", eids:["nashville"], store:"Nashville, TN", market:"Tennessee"},
+  {name:"Jenna", term:"jenna", eids:["nashville"], store:"Nashville, TN", market:"Tennessee"},
+  {name:"Chrissa", term:"chrissa", eids:["new-orleans"], store:"New Orleans, LA", market:"Louisiana"},
+  {name:"Mary", term:"mary", eids:["new-orleans"], store:"New Orleans, LA", market:"Louisiana"},
+  {name:"Joe", term:"joe", eids:["hoboken"], store:"Hoboken, NJ", market:"New Jersey"},
+  {name:"Jay (Hoboken)", term:"jay", eids:["hoboken"], store:"Hoboken, NJ", market:"New Jersey"},
+  {name:"Emily", term:"emily", eids:["summit"], store:"Summit, NJ", market:"New Jersey"},
+  {name:"Keyenna", term:"keyenna", eids:["mosaic-district"], store:"Fairfax Mosaic, VA", market:"Virginia"},
+  {name:"Sam", term:"sam", eids:["mosaic-district"], store:"Fairfax Mosaic, VA", market:"Virginia"},
+  {name:"Vinh", term:"vinh", eids:["old-town-alexandria"], store:"Old Town Alexandria, VA", market:"Virginia"},
+  {name:"Brian", term:"brian", eids:["old-town-alexandria"], store:"Old Town Alexandria, VA", market:"Virginia"},
+  {name:"Becca (Alex)", term:"becca", eids:["old-town-alexandria"], store:"Old Town Alexandria, VA", market:"Virginia"},
+  {name:"Bradley", term:"bradley", eids:["clarendon"], store:"Clarendon, Arlington VA", market:"Virginia"},
+  {name:"Andre", term:"andre", eids:["mclean"], store:"McLean, VA", market:"Virginia"},
+  {name:"John", term:"john", eids:["westport"], store:"Westport, CT", market:"Connecticut"},
+  {name:"Brandy", term:"brandy", eids:["wellesley"], store:"Wellesley, MA", market:"Massachusetts"},
+  {name:"Keith", term:"keith", eids:["wellesley"], store:"Wellesley, MA", market:"Massachusetts"},
+  {name:"Judah", term:"judah", eids:["wellesley"], store:"Wellesley, MA", market:"Massachusetts"},
+  {name:"Olga", term:"olga", eids:["boston-seaport"], store:"Boston Seaport, MA", market:"Massachusetts"},
+  {name:"Alexa", term:"alexa", eids:["boston-seaport"], store:"Boston Seaport, MA", market:"Massachusetts"},
+  {name:"Kirsten", term:"kirsten", eids:["winnetka"], store:"Winnetka, IL", market:"Illinois"},
+  {name:"Noah", term:"noah", eids:["winnetka"], store:"Winnetka, IL", market:"Illinois"},
+  {name:"Noon", term:"noon", eids:["winnetka"], store:"Winnetka, IL", market:"Illinois"},
+  {name:"Chris (PHL)", term:"chris", eids:["philadelphia"], store:"Philadelphia (Rittenhouse), PA", market:"Pennsylvania"},
+  {name:"Steven", term:"steven", eids:["philadelphia"], store:"Philadelphia (Rittenhouse), PA", market:"Pennsylvania"},
+  {name:"Dorothy", term:"dorothy", eids:["suburban-square"], store:"Ardmore Suburban Square, PA", market:"Pennsylvania"},
+  {name:"Sonja", term:"sonja", eids:["suburban-square"], store:"Ardmore Suburban Square, PA", market:"Pennsylvania"},
+  {name:"Branden", term:"stephen", eids:["bronxville"], store:"Bronxville, NY", market:"New York City"},
+  {name:"Makeda", term:"makeda", eids:["river-oaks"], store:"River Oaks, Houston TX", market:"Texas"},
+  {name:"Justin (Houston)", term:"justin", eids:["river-oaks"], store:"River Oaks, Houston TX", market:"Texas"},
+  {name:"Goodnews", term:"goodnews", eids:["river-oaks"], store:"River Oaks, Houston TX", market:"Texas"},
+  {name:"Karl", term:"karl", eids:["inwood-village"], store:"Inwood Village, Dallas TX", market:"Texas"},
+  {name:"Mercedes", term:"mercedes", eids:["The-Hill"], store:"Walnut Hill, Dallas TX", market:"Texas"},
+  {name:"Daniel (Park Slope)", term:"daniel", eids:["park-slope"], store:"Park Slope, Brooklyn NY", market:"Brooklyn"},
+  {name:"Tate", term:"tate", eids:["georgetown"], store:"Georgetown, DC", market:"Washington DC"},
+  {name:"Audrey", term:"audrey", eids:["greenwich-village"], store:"West Village, NYC", market:"New York City"},
+  {name:"Ray", term:"ray", eids:["greenwich-village"], store:"West Village, NYC", market:"New York City"},
+];
+
+const MARKET_MAP = {
+  "south-austin":"Texas","central-austin":"Texas","inwood-village":"Texas","The-Hill":"Texas","river-oaks":"Texas",
+  "southport":"Illinois","west-loop":"Illinois","river-north":"Illinois","winnetka":"Illinois",
+  "76th-3rd":"New York City","82nd-columbus":"New York City","greenwich-village":"New York City","bronxville":"New York City",
+  "westside-provisions":"Georgia","buckhead":"Georgia",
+  "williamsburg":"Brooklyn","cobble-hill":"Brooklyn","park-slope":"Brooklyn",
+  "union-market":"Washington DC","14th-street":"Washington DC","georgetown":"Washington DC",
+  "bethesda":"Maryland","roland-park":"Maryland",
+  "santa-monica":"Los Angeles","larchmont":"Los Angeles","west-3rd":"Los Angeles","studio-city":"Los Angeles",
+  "berkeley":"Bay Area","palo-alto":"Bay Area",
+  "myers-park":"North Carolina","south-end":"North Carolina",
+  "nashville":"Tennessee",
+  "new-orleans":"Louisiana",
+  "hoboken":"New Jersey","summit":"New Jersey",
+  "mosaic-district":"Virginia","old-town-alexandria":"Virginia","clarendon":"Virginia","mclean":"Virginia",
+  "westport":"Connecticut","new-canaan":"Connecticut",
+  "wellesley":"Massachusetts","boston-seaport":"Massachusetts",
+  "philadelphia":"Pennsylvania","suburban-square":"Pennsylvania",
+  "Cherry-Creek":"Colorado",
+};
+
+let allRows = [], filteredRows = [], currentDays = 180;
+let reviewPage = 1; const PAGE_SIZE = 25;
+
+function parseCsv(text) {
+  const lines = text.split('\n');
+  if (!lines.length) return [];
+  const headers = parseRow(lines[0]);
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    const vals = parseRow(lines[i]);
+    if (vals.length < 3) continue;
+    const row = {};
+    headers.forEach((h, j) => row[h.trim().replace(/^\uFEFF/,'')] = (vals[j]||'').trim());
+    if (row['Review Date'] && row['Entity ID']) rows.push(row);
+  }
+  return rows;
+}
+
+function parseRow(line) {
+  const cols = []; let cur = ''; let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { if (inQ && line[i+1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+    else if (c === ',' && !inQ) { cols.push(cur); cur = ''; }
+    else cur += c;
+  }
+  cols.push(cur);
+  return cols;
+}
+
+function cutoffDate(days) {
+  if (!days) return new Date(0);
+  const d = new Date(); d.setDate(d.getDate() - days); return d;
+}
+
+function applyFilters() {
+  const days = currentDays;
+  const market = document.getElementById('marketFilter').value;
+  const loc = document.getElementById('locationFilter').value;
+  const cutoff = cutoffDate(days);
+  filteredRows = allRows.filter(r => {
+    try { if (new Date(r['Review Date']) < cutoff) return false; } catch(e) { return false; }
+    if (market && MARKET_MAP[r['Entity ID']] !== market) return false;
+    if (loc && r['Entity ID'] !== loc) return false;
+    return true;
+  });
+  render();
+}
+
+function countMentions(term, rows) {
+  const re = new RegExp('\\b' + term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\b','i');
+  return rows.filter(r => re.test(r['Review']||'')).length;
+}
+
+function avgRating(rows) {
+  const rated = rows.filter(r => r['Rating']);
+  if (!rated.length) return 0;
+  return rated.reduce((s,r) => s + parseFloat(r['Rating']||0), 0) / rated.length;
+}
+
+function getTier(rate) {
+  if (rate >= 0.45) return {label:'T1 — Elite', cls:'av-t1'};
+  if (rate >= 0.30) return {label:'T2 — Standout', cls:'av-t2'};
+  if (rate >= 0.15) return {label:'T3 — Strong', cls:'av-t3'};
+  return {label:'T4 — Notable', cls:'av-t4'};
+}
+
+function getMarketTier(rating) {
+  if (rating >= 4.9) return {label:'Elite', cls:'pill-green'};
+  if (rating >= 4.6) return {label:'Strong', cls:'pill-amber'};
+  return {label:'Monitor', cls:'pill-red'};
+}
+
+function initials(name) {
+  return name.split(/[\s\/]/)[0].slice(0,2).toUpperCase();
+}
+
+function stars(n) {
+  const full = Math.round(n);
+  return '★'.repeat(full) + '☆'.repeat(5-full);
+}
+
+function render() {
+  renderMetrics();
+  renderOverviewAssociates();
+  renderOverviewMarkets();
+  renderAssociates();
+  renderMarketsTable();
+  reviewPage = 1;
+  renderReviews();
+  renderAlerts();
+}
+
+function renderMetrics() {
+  const total = filteredRows.length;
+  const avg = avgRating(filteredRows);
+  const fiveStars = filteredRows.filter(r => parseFloat(r['Rating']||0) >= 5).length;
+  const oneStar = filteredRows.filter(r => parseFloat(r['Rating']||0) <= 1).length;
+  const locs = new Set(filteredRows.map(r=>r['Entity ID'])).size;
+
+  document.getElementById('metricsRow').innerHTML = `
+    <div class="metric"><div class="metric-val">${total.toLocaleString()}</div><div class="metric-label">Reviews</div><div class="metric-sub">${locs} locations</div></div>
+    <div class="metric"><div class="metric-val">${avg.toFixed(2)}</div><div class="metric-label">Avg rating</div><div class="metric-sub">${stars(avg)}</div></div>
+    <div class="metric"><div class="metric-val">${Math.round(fiveStars/total*100)||0}%</div><div class="metric-label">5-star rate</div><div class="metric-sub">${fiveStars.toLocaleString()} reviews</div></div>
+    <div class="metric"><div class="metric-val">${Math.round(oneStar/total*100)||0}%</div><div class="metric-label">1-star rate</div><div class="metric-sub">${oneStar.toLocaleString()} reviews</div></div>
+  `;
+}
+
+function computeAssociates(rows) {
+  const minR = parseInt(document.getElementById('minReviews').value)||10;
+  return ASSOCIATES.map(a => {
+    const locRows = rows.filter(r => a.eids.includes(r['Entity ID']));
+    const total = locRows.length;
+    if (total < minR) return null;
+    const mentions = countMentions(a.term, locRows);
+    if (mentions === 0) return null;
+    return {...a, mentions, total, rate: mentions/total};
+  }).filter(Boolean).sort((a,b) => b.rate - a.rate || b.mentions - a.mentions);
+}
+
+function assocCardHTML(a, showDelta=false, allTimeRate=null) {
+  const tier = getTier(a.rate);
+  const pct = (a.rate*100).toFixed(1);
+  let deltaHTML = '';
+  if (showDelta && allTimeRate !== null) {
+    const diff = a.rate - allTimeRate;
+    if (Math.abs(diff) > 0.02) {
+      const sign = diff > 0 ? '▲' : '▼';
+      const cls = diff > 0 ? 'delta-up' : 'delta-down';
+      deltaHTML = `<div class="assoc-delta ${cls}">${sign} ${Math.abs(Math.round(diff*100))}pp vs all-time</div>`;
+    }
+  }
+  return `
+    <div class="assoc-card">
+      <div class="assoc-avatar ${tier.cls}">${initials(a.name)}</div>
+      <div>
+        <div class="assoc-name">${a.name}</div>
+        <div class="assoc-store">${a.store}</div>
+        <div class="assoc-tags">
+          <span class="tag">${a.market}</span>
+          <span class="tag ${a.rate>=0.45?'tag-gold':a.rate>=0.30?'tag-green':''}">${tier.label}</span>
+        </div>
+      </div>
+      <div class="assoc-stat">
+        <div class="assoc-rate">${pct}%</div>
+        <div class="assoc-frac">${a.mentions} / ${a.total}</div>
+        ${deltaHTML}
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,a.rate*100)}%"></div></div>
+      </div>
+    </div>`;
+}
+
+function renderOverviewAssociates() {
+  const top = computeAssociates(filteredRows).slice(0,8);
+  document.getElementById('overviewTopAssociates').innerHTML = top.length
+    ? top.map(a => assocCardHTML(a)).join('')
+    : '<div class="empty"><div class="empty-sub">No associates with enough data in this period</div></div>';
+}
+
+function renderAssociates() {
+  const search = (document.getElementById('assocSearch').value||'').toLowerCase();
+  const sortBy = document.getElementById('assocSort').value;
+  let list = computeAssociates(filteredRows);
+
+  // Also compute all-time for delta
+  const allTime = {};
+  ASSOCIATES.forEach(a => {
+    const locRows = allRows.filter(r => a.eids.includes(r['Entity ID']));
+    if (locRows.length) {
+      const m = countMentions(a.term, locRows);
+      allTime[a.name + a.eids[0]] = m / locRows.length;
+    }
+  });
+
+  if (search) list = list.filter(a => a.name.toLowerCase().includes(search) || a.store.toLowerCase().includes(search) || a.market.toLowerCase().includes(search));
+  if (sortBy === 'mentions') list.sort((a,b) => b.mentions - a.mentions);
+  else if (sortBy === 'name') list.sort((a,b) => a.name.localeCompare(b.name));
+
+  const tiers = ['T1 — Elite','T2 — Standout','T3 — Strong','T4 — Notable'];
+  const grouped = {};
+  list.forEach(a => {
+    const t = getTier(a.rate).label;
+    if (!grouped[t]) grouped[t] = [];
+    grouped[t].push(a);
+  });
+
+  let html = '';
+  tiers.forEach(t => {
+    if (grouped[t]?.length) {
+      html += `<div class="tier-divider">${t} (${grouped[t].length})</div>`;
+      html += grouped[t].map(a => {
+        const atKey = a.name + a.eids[0];
+        return assocCardHTML(a, currentDays > 0 && currentDays < 9999, allTime[atKey]);
+      }).join('');
+    }
+  });
+
+  document.getElementById('associatesGrid').innerHTML = html || '<div class="empty"><div class="empty-sub">No results</div></div>';
+}
+
+function renderOverviewMarkets() {
+  const markets = {};
+  filteredRows.forEach(r => {
+    const m = MARKET_MAP[r['Entity ID']] || 'Other';
+    if (!markets[m]) markets[m] = [];
+    markets[m].push(r);
+  });
+  const sorted = Object.entries(markets).sort((a,b) => b[1].length - a[1].length).slice(0,10);
+  const tbody = document.querySelector('#overviewMarkets tbody');
+  tbody.innerHTML = sorted.map(([m, rows]) => {
+    const avg = avgRating(rows);
+    const tier = getMarketTier(avg);
+    const locs = new Set(rows.map(r=>r['Entity ID'])).size;
+    return `<tr>
+      <td><div class="market-name">${m}</div><div class="market-stores">${locs} location${locs!==1?'s':''}</div></td>
+      <td><span class="stars">${avg.toFixed(1)}</span></td>
+      <td>${rows.length}</td>
+      <td><span class="pill ${tier.cls}">${tier.label}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderMarketsTable() {
+  const byLoc = {};
+  filteredRows.forEach(r => {
+    const eid = r['Entity ID'];
+    if (!byLoc[eid]) byLoc[eid] = [];
+    byLoc[eid].push(r);
+  });
+  const byMarket = {};
+  Object.entries(byLoc).forEach(([eid, rows]) => {
+    const m = MARKET_MAP[eid] || 'Other';
+    if (!byMarket[m]) byMarket[m] = {rows:[], eids:[]};
+    byMarket[m].rows.push(...rows);
+    byMarket[m].eids.push(eid);
+  });
+
+  let html = '';
+  Object.entries(byMarket).sort((a,b)=>b[1].rows.length-a[1].rows.length).forEach(([market, {rows, eids}]) => {
+    const mavg = avgRating(rows);
+    const mtier = getMarketTier(mavg);
+    const mfive = rows.filter(r=>parseFloat(r['Rating']||0)>=5).length;
+    const mone = rows.filter(r=>parseFloat(r['Rating']||0)<=1).length;
+    html += `<tr style="background:var(--paper2)">
+      <td><strong>${market}</strong> <span style="color:var(--ink3);font-size:11px;font-family:var(--font-mono)">${eids.length} location${eids.length!==1?'s':''}</span></td>
+      <td>${rows.length}</td>
+      <td><span class="stars">${mavg.toFixed(2)}</span></td>
+      <td>${mfive}</td>
+      <td>${mone}</td>
+      <td><span class="pill ${mtier.cls}">${mtier.label}</span></td>
+    </tr>`;
+    eids.sort((a,b) => byLoc[b].length - byLoc[a].length).forEach(eid => {
+      const lr = byLoc[eid];
+      const la = avgRating(lr);
+      const ltier = getMarketTier(la);
+      const l5 = lr.filter(r=>parseFloat(r['Rating']||0)>=5).length;
+      const l1 = lr.filter(r=>parseFloat(r['Rating']||0)<=1).length;
+      const city = lr[0]?.City || eid;
+      const addr = lr[0]?.Address || '';
+      html += `<tr>
+        <td style="padding-left:24px"><div>${city}</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--ink3)">${addr}</div></td>
+        <td>${lr.length}</td>
+        <td>${la.toFixed(2)}</td>
+        <td>${l5}</td>
+        <td>${l1}</td>
+        <td><span class="pill ${ltier.cls}">${ltier.label}</span></td>
+      </tr>`;
+    });
+  });
+  document.querySelector('#marketsTable tbody').innerHTML = html;
+}
+
+function renderReviews() {
+  const search = (document.getElementById('reviewSearch').value||'').toLowerCase();
+  const ratingF = document.getElementById('reviewRating').value;
+  let rows = [...filteredRows];
+  if (search) rows = rows.filter(r => (r['Review']||'').toLowerCase().includes(search) || (r['Author Name']||'').toLowerCase().includes(search) || (r['Entity ID']||'').includes(search));
+  if (ratingF) rows = rows.filter(r => Math.round(parseFloat(r['Rating']||0)) === parseInt(ratingF));
+  rows.sort((a,b) => new Date(b['Review Date']) - new Date(a['Review Date']));
+
+  document.getElementById('reviewCount').textContent = `${rows.length.toLocaleString()} reviews`;
+  const pages = Math.ceil(rows.length / PAGE_SIZE);
+  const pageRows = rows.slice((reviewPage-1)*PAGE_SIZE, reviewPage*PAGE_SIZE);
+
+  function hl(text) {
+    if (!search) return text;
+    const re = new RegExp('(' + search.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')','gi');
+    return text.replace(re, '<mark>$1</mark>');
+  }
+
+  document.getElementById('reviewsBody').innerHTML = pageRows.map(r => {
+    const date = r['Review Date']?.slice(0,10) || '';
+    const loc = r['City'] ? `${r['City']}, ${r['State']}` : r['Entity ID'];
+    const rating = parseFloat(r['Rating']||0);
+    const text = (r['Review']||'').slice(0,200) + ((r['Review']||'').length>200?'…':'');
+    return `<tr>
+      <td style="font-family:var(--font-mono);font-size:11px;white-space:nowrap;color:var(--ink3)">${date}</td>
+      <td style="white-space:nowrap;font-size:12px">${hl(loc)}</td>
+      <td style="white-space:nowrap;font-size:12px">${hl(r['Author Name']||'')}</td>
+      <td class="rating-stars" style="white-space:nowrap">${'★'.repeat(Math.round(rating))}${'☆'.repeat(5-Math.round(rating))}</td>
+      <td class="review-text">${hl(text)}</td>
+    </tr>`;
+  }).join('');
+
+  let paginHTML = '';
+  if (pages > 1) {
+    paginHTML += `<span class="page-info">${((reviewPage-1)*PAGE_SIZE)+1}–${Math.min(reviewPage*PAGE_SIZE, rows.length)} of ${rows.length}</span>`;
+    const startP = Math.max(1, reviewPage-2), endP = Math.min(pages, reviewPage+2);
+    if (startP > 1) paginHTML += `<button class="page-btn" onclick="goPage(1)">1</button>${startP>2?'<span style="color:var(--ink3);font-size:12px">…</span>':''}`;
+    for (let p = startP; p <= endP; p++) paginHTML += `<button class="page-btn${p===reviewPage?' active':''}" onclick="goPage(${p})">${p}</button>`;
+    if (endP < pages) paginHTML += `${endP<pages-1?'<span style="color:var(--ink3);font-size:12px">…</span>':''}<button class="page-btn" onclick="goPage(${pages})">${pages}</button>`;
+  }
+  document.getElementById('pagination').innerHTML = paginHTML;
+}
+
+function goPage(p) { reviewPage = p; renderReviews(); window.scrollTo(0,0); }
+
+function renderAlerts() {
+  const alerts = [];
+  const minR = parseInt(document.getElementById('minReviews').value)||10;
+
+  // Low rating locations
+  const byLoc = {};
+  filteredRows.forEach(r => { const e=r['Entity ID']; if(!byLoc[e]) byLoc[e]=[]; byLoc[e].push(r); });
+  Object.entries(byLoc).forEach(([eid, rows]) => {
+    if (rows.length < minR) return;
+    const avg = avgRating(rows);
+    if (avg < 4.5 && avg > 0) {
+      const city = rows[0]?.City || eid;
+      alerts.push({type:'danger', title:`Low rating: ${city} (${eid})`, body:`Average rating ${avg.toFixed(2)} — below 4.5 threshold. ${rows.filter(r=>parseFloat(r['Rating']||0)<=2).length} reviews at 2★ or below.`});
+    }
+  });
+
+  // 1-star reviews
+  const oneStars = filteredRows.filter(r=>parseFloat(r['Rating']||0)<=1);
+  if (oneStars.length > 0) {
+    alerts.push({type:'warn', title:`${oneStars.length} one-star review${oneStars.length!==1?'s':''} in selected period`, body:`Locations affected: ${[...new Set(oneStars.map(r=>r['City']||r['Entity ID']))].slice(0,5).join(', ')}${oneStars.length>5?', …':''}`});
+  }
+
+  // Associates with declining rate (vs all-time) 
+  const declines = [];
+  computeAssociates(filteredRows).forEach(a => {
+    if (!currentDays || currentDays >= 9999) return;
+    const atRows = allRows.filter(r => a.eids.includes(r['Entity ID']));
+    if (atRows.length < minR) return;
+    const atM = countMentions(a.term, atRows);
+    const atRate = atM / atRows.length;
+    if (atRate > 0.15 && a.rate < atRate - 0.15) declines.push({name:a.name, store:a.store, from:atRate, to:a.rate});
+  });
+  if (declines.length) {
+    alerts.push({type:'warn', title:`${declines.length} associate${declines.length!==1?'s':''} with declining mention rate`, body:declines.map(d=>`${d.name} (${d.store}): ${Math.round(d.from*100)}% → ${Math.round(d.to*100)}%`).join(' · ')});
+  }
+
+  // New locations with few reviews
+  const newLocs = Object.entries(byLoc).filter(([,rows])=> rows.length < 10 && rows.length > 0);
+  if (newLocs.length) {
+    alerts.push({type:'warn', title:`${newLocs.length} location${newLocs.length!==1?'s':''} with fewer than 10 reviews`, body:`May be new or underperforming: ${newLocs.map(([e, rows])=>rows[0]?.City||e).join(', ')}`});
+  }
+
+  // Positive: elite locations
+  const elite = Object.entries(byLoc).filter(([,rows])=>rows.length>=minR && avgRating(rows)>=4.9);
+  if (elite.length) {
+    alerts.push({type:'good', title:`${elite.length} location${elite.length!==1?'s':''} at 4.9+ rating`, body:`Elite tier: ${elite.map(([e,rows])=>rows[0]?.City||e).slice(0,6).join(', ')}${elite.length>6?` +${elite.length-6} more`:''}`});
+  }
+
+  document.getElementById('alertsList').innerHTML = alerts.length
+    ? alerts.map(a => `<div class="alert-card alert-${a.type}"><div class="alert-title">${a.title}</div><div class="alert-body">${a.body}</div></div>`).join('')
+    : '<div class="empty"><div class="empty-sub">No alerts for the current filters — all looks healthy.</div></div>';
+}
+
+function initFilters() {
+  const markets = [...new Set(Object.values(MARKET_MAP))].sort();
+  const mSel = document.getElementById('marketFilter');
+  markets.forEach(m => { const o=document.createElement('option'); o.value=m; o.textContent=m; mSel.appendChild(o); });
+
+  const locs = [...new Set(allRows.map(r=>r['Entity ID']))].sort();
+  const lSel = document.getElementById('locationFilter');
+  locs.forEach(eid => {
+    const o=document.createElement('option'); o.value=eid;
+    const city = allRows.find(r=>r['Entity ID']===eid)?.City || eid;
+    o.textContent=`${city} (${eid})`; lSel.appendChild(o);
+  });
+}
+
+function loadData(rows) {
+  allRows = rows;
+  initFilters();
+  applyFilters();
+  document.getElementById('mainUI').style.display='block';
+  document.getElementById('statusDot').classList.remove('empty');
+  document.getElementById('statusText').textContent=`${rows.length.toLocaleString()} reviews loaded`;
+  const zone = document.getElementById('uploadZone');
+  zone.classList.add('has-data');
+  zone.innerHTML=`<div class="upload-loaded"><span>&#128196;</span><div><strong>${rows.length.toLocaleString()} reviews</strong> loaded</div><span class="badge">CSV active</span></div><button class="btn-reupload" onclick="document.getElementById('fileInput').click();event.stopPropagation()">Replace</button>`;
+}
+
+// FILE HANDLING
+document.getElementById('fileInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ev => { loadData(parseCsv(ev.target.result)); };
+  r.readAsText(f);
+});
+
+const uz = document.getElementById('uploadZone');
+uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('drag'); });
+uz.addEventListener('dragleave', () => uz.classList.remove('drag'));
+uz.addEventListener('drop', e => { e.preventDefault(); uz.classList.remove('drag'); const f=e.dataTransfer.files[0]; if(!f) return; const r=new FileReader(); r.onload=ev=>loadData(parseCsv(ev.target.result)); r.readAsText(f); });
+
+// TABS
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('view-'+tab.dataset.view).classList.add('active');
+  });
+});
+
+// PERIOD BUTTONS
+document.querySelectorAll('.period-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentDays = parseInt(btn.dataset.days);
+    applyFilters();
+  });
+});
+
+// FILTERS
+['marketFilter','locationFilter','minReviews'].forEach(id => {
+  document.getElementById(id).addEventListener('change', applyFilters);
+});
+document.getElementById('assocSearch').addEventListener('input', renderAssociates);
+document.getElementById('assocSort').addEventListener('change', renderAssociates);
+document.getElementById('reviewSearch').addEventListener('input', () => { reviewPage=1; renderReviews(); });
+document.getElementById('reviewRating').addEventListener('change', () => { reviewPage=1; renderReviews(); });
+
+// PASSWORD GATE
+// Hash of the password — change this value to update the password.
+// Generate a new hash at: https://emn178.github.io/online-tools/sha256.html
+const PW_HASH = '81f1376284df3afcc376354ca7fae7dc73c4f55c95de42f653d30ef3b6722b3d';
+const SESSION_KEY = 'fb_reviews_auth';
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function checkPassword() {
+  const val = document.getElementById('pwInput').value;
+  if (!val) { document.getElementById('pwError').textContent = 'Please enter a password.'; return; }
+  const hash = await sha256(val);
+  if (hash === PW_HASH) {
+    sessionStorage.setItem(SESSION_KEY, '1');
+    document.getElementById('pwGate').style.display = 'none';
+  } else {
+    document.getElementById('pwError').textContent = 'Incorrect password. Try again.';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+
+document.getElementById('pwBtn').addEventListener('click', checkPassword);
+document.getElementById('pwInput').addEventListener('keydown', e => { if (e.key === 'Enter') checkPassword(); });
+
+// Check session on load
+if (sessionStorage.getItem(SESSION_KEY) === '1') {
+  document.getElementById('pwGate').style.display = 'none';
+} else {
+  setTimeout(() => document.getElementById('pwInput').focus(), 100);
+}
+</script>
+</body>
+</html>
